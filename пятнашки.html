@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>П'ятнашки </title>
+  <style>
+    :root{font-family:system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{display:flex;gap:20px;align-items:flex-start;justify-content:center;padding:24px}
+    .container{max-width:420px}
+    h1{font-size:20px;margin:0 0 12px}
+    .board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:320px;height:320px}
+    .tile{
+      display:flex;align-items:center;justify-content:center;
+      background:#e2e8f0;border-radius:8px;font-weight:700;font-size:24px;cursor:pointer;user-select:none;
+      box-shadow:0 2px 0 rgba(0,0,0,0.08);transition:transform .08s ease,background .12s;
+    }
+    .tile:active{transform:scale(.98)}
+    .empty{background:transparent;cursor:default;box-shadow:none}
+    .controls{margin-top:12px;display:flex;gap:8px;align-items:center}
+    button{padding:8px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+    .info{margin-top:12px;font-size:14px;color:#334155}
+    .win{color:green;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>П'ятнашки  </h1>
+    <div id="board" class="board" aria-label="Ігрове поле"></div>
+    <div class="controls">
+      <button id="shuffleBtn">Перемішати</button>
+      <button id="solveBtn">Відновити початкове</button>
+      <div style="margin-left:auto">Хід: <span id="moves">0</span></div>
+    </div>
+    <div class="info" id="info"></div>
+  </div>
+
+  <script>
+    // Простенька реалізація пятнашок 4x4
+    const boardEl = document.getElementById('board');
+    const movesEl = document.getElementById('moves');
+    const infoEl = document.getElementById('info');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const solveBtn = document.getElementById('solveBtn');
+
+    // Масив 0..15, де 0 = пусте місце
+    let state = [];
+    let moves = 0;
+
+    function init() {
+      state = Array.from({length:16}, (_,i) => (i+1) % 16); // 1..15, 0
+      moves = 0;
+      render();
+      setInfo('Натисніть "Перемішати", або клікайте плитки, щоб перемістити.');
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      state.forEach((value, idx) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile' + (value === 0 ? ' empty' : '');
+        tile.textContent = value === 0 ? '' : value;
+        tile.dataset.index = idx;
+        if (value !== 0) tile.addEventListener('click', onTileClick);
+        boardEl.appendChild(tile);
+      });
+      movesEl.textContent = moves;
+      if (isSolved()) setInfo('Вітаю! Ви зібрали головоломку. 🎉', true);
+    }
+
+    function onTileClick(e) {
+      const idx = Number(e.currentTarget.dataset.index);
+      const emptyIdx = state.indexOf(0);
+      if (canMove(idx, emptyIdx)) {
+        swap(idx, emptyIdx);
+        moves++;
+        render();
+      }
+    }
+
+    function canMove(tileIdx, emptyIdx) {
+      const tx = tileIdx % 4, ty = Math.floor(tileIdx / 4);
+      const ex = emptyIdx % 4, ey = Math.floor(emptyIdx / 4);
+      const dx = Math.abs(tx - ex), dy = Math.abs(ty - ey);
+      return (dx + dy) === 1; // суміжна по манхеттену
+    }
+
+    function swap(i, j) {
+      [state[i], state[j]] = [state[j], state[i]];
+    }
+
+    function shuffle(times=200) {
+      // Робимо випадкові легальні ходи з початкової позиції — гарантує розв'язність
+      let empty = state.indexOf(0);
+      for (let k=0;k<times;k++){
+        const neighbors = getNeighbors(empty);
+        const choice = neighbors[Math.floor(Math.random()*neighbors.length)];
+        swap(empty, choice);
+        empty = choice;
+      }
+      moves = 0;
+      render();
+      setInfo('Початкове перемішування виконано. Удачі!');
+    }
+
+    function getNeighbors(idx) {
+      const x = idx % 4, y = Math.floor(idx / 4);
+      const list = [];
+      if (x>0) list.push(idx-1);
+      if (x<3) list.push(idx+1);
+      if (y>0) list.push(idx-4);
+      if (y<3) list.push(idx+4);
+      return list;
+    }
+
+    function isSolved() {
+      for (let i=0;i<15;i++) if (state[i] !== i+1) return false;
+      return state[15] === 0;
+    }
+
+    function setInfo(text, win=false){
+      infoEl.textContent = text;
+      infoEl.className = win ? 'win' : '';
+    }
+
+    // Кнопки
+    shuffleBtn.addEventListener('click', ()=>shuffle(300));
+    solveBtn.addEventListener('click', init);
+
+    // Ініціалізація при старті
+    init();
+  </script>
+</body>
+</html>
